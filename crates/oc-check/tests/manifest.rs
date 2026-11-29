@@ -184,3 +184,9 @@ fn every_oc_check_rule_id_exists_in_the_manifest() {
         assert!(all.iter().any(|a| a == id), "oc-check rule {rule} names {id}, which is not a manifest rule");
     }
 }
+
+#[test]
+fn oc_check_embeds_every_manifest_page() {
+    let files: std::collections::BTreeSet<String> = rule_pages().iter().flat_map(|(_, t)| rule_ids(t)).collect();
+    assert_eq!(oc_check::manifest_ids(), files, "add the new page to PAGES in crates/oc-check/src/deviations.rs");
+}
