@@ -41,6 +41,10 @@ fn every_action_is_pinned_to_a_full_commit_sha() {
     for f in [
         "templates/.github/workflows/ci.yml",
         "templates/.github/workflows/release.yml",
+        "templates/python/.github/workflows/ci.yml",
+        "templates/python/.github/workflows/release.yml",
+        "templates/shell/.github/workflows/ci.yml",
+        "templates/shell/.github/workflows/release.yml",
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
     ] {
@@ -61,4 +65,27 @@ fn the_nginx_template_adds_no_headers_and_streams_sse() {
     assert!(!conf.contains("add_header"));
     assert!(conf.contains("proxy_buffering off") && conf.contains("X-Forwarded-Proto"));
     assert!(conf.contains("proxy_set_header Host $http_host;"), "Host must keep a non-default port");
+}
+
+#[test]
+fn every_language_template_has_a_grouped_dependabot_config() {
+    for (lang, eco) in [("python", "uv"), ("shell", "github-actions")] {
+        let d = read(&format!("templates/{lang}/.github/dependabot.yml"));
+        assert!(d.contains(&format!("package-ecosystem: {eco}")), "{lang}: no {eco} updates");
+        assert!(d.contains("package-ecosystem: github-actions"), "{lang}: no actions updates");
+        assert!(d.contains("prefix: \"chore(deps)\""), "{lang}: wrong prefix");
+    }
+}
+
+#[test]
+fn language_workflows_default_to_read_only_permissions() {
+    for lang in ["python", "shell"] {
+        for wf in ["ci.yml", "release.yml"] {
+            let t = read(&format!("templates/{lang}/.github/workflows/{wf}"));
+            assert!(
+                t.contains("\npermissions:\n  contents: read\n"),
+                "{lang}/{wf}: top-level permissions are not read-only"
+            );
+        }
+    }
 }

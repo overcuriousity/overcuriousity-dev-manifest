@@ -18,3 +18,4 @@ Run before declaring work done. `oc-check .` covers the mechanical items; the re
 14. `check-config` exists and never touches data.
 15. `/healthz` answers.
 16. Fields that repeat earlier input suggest from the app's own data; Tab takes a word only while a suggestion shows.
+17. The Deviations table in `AGENTS.md` is current, and `oc-check.toml` accepts only its `accepted` rows.
