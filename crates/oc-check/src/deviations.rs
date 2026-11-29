@@ -6,13 +6,16 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::Deserialize;
 
-const PAGES: [&str; 11] = [
+const PAGES: [&str; 14] = [
     include_str!("../../../manifest/00-principles.md"),
     include_str!("../../../manifest/10-visual.md"),
     include_str!("../../../manifest/20-components.md"),
     include_str!("../../../manifest/30-layout.md"),
     include_str!("../../../manifest/40-interaction.md"),
     include_str!("../../../manifest/50-stack.md"),
+    include_str!("../../../manifest/51-python.md"),
+    include_str!("../../../manifest/52-shell.md"),
+    include_str!("../../../manifest/53-js.md"),
     include_str!("../../../manifest/60-security.md"),
     include_str!("../../../manifest/70-ops.md"),
     include_str!("../../../manifest/80-code.md"),
