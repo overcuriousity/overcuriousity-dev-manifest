@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2026.11.3] - 2026-11-29
+
+### Added
+- Manifest: every rule has a stable ID (`SEC-04`) and every page says what it applies to (web, tui, cli); `[web]` marks rules for apps that serve HTML.
+- Manifest: `51-python.md`, `52-shell.md` and `53-js.md` translate the Rust rules for apps in those languages. Existing apps keep their language; new apps are Rust.
+- Manifest: `95-deviations.md`. Each app lists the rules it departs from in a Deviations table in its `AGENTS.md`, as `accepted` or `planned`.
+- Manifest: written allowances for `'wasm-unsafe-eval'` in WebAssembly apps, external vector and analytical stores, scoped `unsafe` for FFI, native mobile clients, and apps whose purpose is observing a network.
+- `oc-check`: findings name their rule ID; `.jsx`, `.tsx` and `.ts` files are checked; an `oc-check.toml` accept list turns accepted findings into notes and fails when `AGENTS.md` does not back it.
+- Templates: CI, release and Dependabot for Python (`templates/python/`) and shell (`templates/shell/`); the `AGENTS.md` template has a Deviations table.
+
+### Changed
+- Manifest: Rust-only rules (lints, `cargo-deny`, `thiserror`, `tracing`) moved to the Rust section of `50-stack.md`; `60-security.md` and `80-code.md` state them for every language.
+- Manifest: the SPA rule applies to new apps; an existing SPA follows `53-js.md`.
+
+### Security
+- cookie 0.18.3 (RUSTSEC-2026-0594), url 2.5.9 (RUSTSEC-2026-0592), curve25519-dalek 5.1 (RUSTSEC-2026-0620); the 4.x copy behind JWT verification is argued in `deny.toml`.
+
 ## [2026.11.2] - 2026-11-18
 
 ### Fixed

@@ -4,8 +4,8 @@
 
 ## Rules
 
-This app follows the overcuriousity dev manifest **v2026.11.2**:
-https://github.com/overcuriousity/overcuriousity-dev-manifest/tree/v2026.11.2/manifest
+This app follows the overcuriousity dev manifest **v2026.11.3**:
+https://github.com/overcuriousity/overcuriousity-dev-manifest/tree/v2026.11.3/manifest
 
 - Language: <rust | python | shell>. Kind: <web | tui | cli>.
 - Profile: <workbench | everyday> (web only).
