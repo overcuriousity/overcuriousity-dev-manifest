@@ -9,7 +9,25 @@ use regex::Regex;
 pub struct Finding {
     pub line: usize,
     pub rule: &'static str,
+    pub id: &'static str,
     pub message: String,
+}
+
+/// The manifest rule each check enforces; a test keeps these in step with `manifest/`.
+pub const RULE_IDS: [(&str, &str); 9] = [
+    ("csp-unsafe", "SEC-03"),
+    ("literal-colour", "VIS-06"),
+    ("inline-style", "SEC-03"),
+    ("inline-script", "SEC-03"),
+    ("inline-handler", "SEC-03"),
+    ("hx-on", "STK-07"),
+    ("native-dialog", "INT-03"),
+    ("external-url", "SEC-18"),
+    ("small-text", "VIS-16"),
+];
+
+fn id_of(rule: &str) -> &'static str {
+    RULE_IDS.iter().find(|(r, _)| *r == rule).map_or("", |(_, id)| id)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -17,6 +35,7 @@ enum Kind {
     Css,
     Html,
     Js,
+    Jsx,
     Rust,
 }
 
@@ -43,6 +62,7 @@ fn kind(path: &Path) -> Option<Kind> {
         "css" => Some(Kind::Css),
         "html" => Some(Kind::Html),
         "js" | "mjs" => Some(Kind::Js),
+        "jsx" | "tsx" | "ts" => Some(Kind::Jsx),
         "rs" => Some(Kind::Rust),
         _ => None,
     }
@@ -57,7 +77,8 @@ fn check(
     origin: Option<&str>,
 ) -> Vec<Finding> {
     let mut out = Vec::new();
-    let mut push = |line: usize, rule: &'static str, message: String| out.push(Finding { line, rule, message });
+    let mut push =
+        |line: usize, rule: &'static str, message: String| out.push(Finding { line, rule, id: id_of(rule), message });
     for (i, line) in text.lines().enumerate() {
         let n = i + 1;
         if let Some(m) = CSP_UNSAFE.find(line) {

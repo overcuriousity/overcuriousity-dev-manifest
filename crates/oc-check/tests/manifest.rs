@@ -176,3 +176,11 @@ fn every_page_declares_what_it_applies_to() {
         }
     }
 }
+
+#[test]
+fn every_oc_check_rule_id_exists_in_the_manifest() {
+    let all: Vec<String> = rule_pages().iter().flat_map(|(_, t)| rule_ids(t)).collect();
+    for (rule, id) in oc_check::RULE_IDS {
+        assert!(all.iter().any(|a| a == id), "oc-check rule {rule} names {id}, which is not a manifest rule");
+    }
+}

@@ -61,3 +61,27 @@ fn own_origin_links_are_allowed_in_rendered_pages() {
     );
     assert_eq!(oc_check::check_html_for("<a href=\"https://evil.example/\">x</a>", "http://localhost:8080").len(), 1);
 }
+
+#[test]
+fn tsx_flags_literal_colours_and_native_dialogs() {
+    assert_eq!(rules("a/X.tsx", "const c = \"#ff0000\";"), vec!["literal-colour"]);
+    assert_eq!(rules("a/X.tsx", "if (confirm(\"Sure?\")) go();"), vec!["native-dialog"]);
+    assert_eq!(rules("a/x.ts", "fetch(\"https://cdn.example/x.js\");"), vec!["external-url"]);
+}
+
+#[test]
+fn tsx_style_props_and_handlers_are_not_csp_violations() {
+    assert!(rules("a/X.tsx", "<div style={{ width: w }} onClick={go} />").is_empty());
+    assert!(rules("a/X.jsx", "<button onClick={() => remove(id)}>x</button>").is_empty());
+}
+
+#[test]
+fn every_finding_carries_the_manifest_id_of_its_rule() {
+    let f = check_file(Path::new("a/x.css"), ".a { color: #ff0000; }");
+    assert_eq!(f[0].id, "VIS-06");
+    let f = check_file(Path::new("a/x.html"), "<p style=\"margin:0\">x</p>");
+    assert_eq!(f[0].id, "SEC-03");
+    for (rule, id) in oc_check::RULE_IDS {
+        assert!(id.contains('-'), "{rule} maps to {id}");
+    }
+}

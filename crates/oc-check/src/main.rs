@@ -6,7 +6,7 @@ fn main() -> ExitCode {
     let roots = if roots.is_empty() { vec![PathBuf::from(".")] } else { roots };
     let findings: Vec<_> = roots.iter().flat_map(|r| oc_check::check_tree(r)).collect();
     for (path, f) in &findings {
-        println!("{}:{}: {}: {}", path.display(), f.line, f.rule, f.message);
+        println!("{}:{}: {} {}: {}", path.display(), f.line, f.id, f.rule, f.message);
     }
     if findings.is_empty() {
         ExitCode::SUCCESS
