@@ -99,3 +99,80 @@ fn rule_lines_start_with_must_should_never_or_may() {
         }
     }
 }
+
+const PREFIXES: [(&str, &str); 14] = [
+    ("00", "PRI"),
+    ("10", "VIS"),
+    ("20", "CMP"),
+    ("30", "LAY"),
+    ("40", "INT"),
+    ("50", "STK"),
+    ("51", "PY"),
+    ("52", "SH"),
+    ("53", "JS"),
+    ("60", "SEC"),
+    ("70", "OPS"),
+    ("80", "COD"),
+    ("90", "ANT"),
+    ("95", "DEV"),
+];
+
+fn rule_pages() -> Vec<(String, String)> {
+    let mut pages: Vec<(String, String)> = fs::read_dir(root().join("manifest"))
+        .unwrap_or_else(|e| panic!("{e}"))
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter_map(|p| {
+            let name = p.file_name()?.to_str()?.to_owned();
+            (!name.starts_with("99-") && name != "sources.md")
+                .then(|| (name, fs::read_to_string(&p).unwrap_or_default()))
+        })
+        .collect();
+    pages.sort();
+    pages
+}
+
+fn rule_ids(text: &str) -> Vec<String> {
+    let id = regex::Regex::new(r"^- (MUST|SHOULD|NEVER|MAY) ([A-Z]+-\d{2})\b").unwrap_or_else(|e| panic!("{e}"));
+    text.lines().filter_map(|l| id.captures(l).map(|c| c[2].to_owned())).collect()
+}
+
+#[test]
+fn every_rule_line_carries_an_id_with_its_pages_prefix() {
+    for (name, text) in rule_pages() {
+        let prefix = PREFIXES
+            .iter()
+            .find(|(n, _)| name.starts_with(n))
+            .map(|(_, p)| *p)
+            .unwrap_or_else(|| panic!("{name}: no rule prefix for this page"));
+        let shape = regex::Regex::new(&format!(r"^- (MUST|SHOULD|NEVER|MAY) {prefix}-\d{{2}}( \[(web|tui|cli)\])?: "))
+            .unwrap_or_else(|e| panic!("{e}"));
+        for line in text.lines().filter(|l| l.starts_with("- ")) {
+            assert!(shape.is_match(line), "{name}: rule without a {prefix}-NN id: {line}");
+        }
+    }
+}
+
+#[test]
+fn rule_ids_are_unique_across_the_manifest() {
+    let mut seen = std::collections::BTreeSet::new();
+    for (name, text) in rule_pages() {
+        for id in rule_ids(&text) {
+            assert!(seen.insert(id.clone()), "{name}: {id} is used twice");
+        }
+    }
+}
+
+#[test]
+fn every_page_declares_what_it_applies_to() {
+    for (name, text) in rule_pages() {
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("Applies to: "))
+            .unwrap_or_else(|| panic!("{name}: no Applies to line"));
+        let kinds = line.trim_start_matches("Applies to: ").trim_end_matches('.');
+        for k in kinds.split(", ") {
+            assert!(["web", "tui", "cli"].contains(&k), "{name}: unknown kind {k:?}");
+        }
+    }
+}
