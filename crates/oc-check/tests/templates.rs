@@ -89,3 +89,12 @@ fn language_workflows_default_to_read_only_permissions() {
         }
     }
 }
+
+#[test]
+fn the_python_wheelhouse_targets_the_apps_python_and_platform() {
+    let r = read("templates/python/.github/workflows/release.yml");
+    assert!(
+        r.contains("--python-version") && r.contains("--platform") && r.contains(".python-version"),
+        "wheelhouse follows the runner's Python"
+    );
+}

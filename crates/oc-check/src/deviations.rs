@@ -1,35 +1,17 @@
+use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::Path;
-use std::sync::LazyLock;
 
-use regex::Regex;
-use serde::Deserialize;
+/// Generated from `manifest/`; a test keeps it equal, so the crate builds when vendored.
+const MANIFEST_IDS: &str = include_str!("manifest_ids.txt");
 
-const PAGES: [&str; 14] = [
-    include_str!("../../../manifest/00-principles.md"),
-    include_str!("../../../manifest/10-visual.md"),
-    include_str!("../../../manifest/20-components.md"),
-    include_str!("../../../manifest/30-layout.md"),
-    include_str!("../../../manifest/40-interaction.md"),
-    include_str!("../../../manifest/50-stack.md"),
-    include_str!("../../../manifest/51-python.md"),
-    include_str!("../../../manifest/52-shell.md"),
-    include_str!("../../../manifest/53-js.md"),
-    include_str!("../../../manifest/60-security.md"),
-    include_str!("../../../manifest/70-ops.md"),
-    include_str!("../../../manifest/80-code.md"),
-    include_str!("../../../manifest/90-anti-patterns.md"),
-    include_str!("../../../manifest/95-deviations.md"),
-];
-
-static RULE_ID: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^- (?:MUST|SHOULD|NEVER|MAY) ([A-Z]+-\d{2})\b").unwrap_or_else(|e| panic!("{e}"))
-});
+/// IDs a project must fix rather than accept: security and legibility.
+const MUST_FIX: [&str; 5] = ["VIS-01", "VIS-02", "VIS-05", "VIS-16", "VIS-17"];
 
 /// Every rule ID this build of oc-check knows.
 pub fn manifest_ids() -> BTreeSet<String> {
-    PAGES.iter().flat_map(|p| RULE_ID.captures_iter(p).map(|c| c[1].to_owned())).collect()
+    MANIFEST_IDS.lines().map(str::to_owned).collect()
 }
 
 #[derive(Debug)]
@@ -37,6 +19,7 @@ pub enum DeviationError {
     Config(String),
     NotInAgents(String),
     UnknownId(String),
+    MustBeFixed(String),
 }
 
 impl fmt::Display for DeviationError {
@@ -50,6 +33,9 @@ impl fmt::Display for DeviationError {
                 )
             }
             Self::UnknownId(id) => write!(f, "{id} in oc-check.toml is not a manifest rule; check the ID."),
+            Self::MustBeFixed(id) => {
+                write!(f, "{id} is a security or legibility rule; fix it and record it as planned until then.")
+            }
         }
     }
 }
@@ -83,6 +69,9 @@ pub fn load_accepted(root: &Path) -> Result<BTreeSet<String>, DeviationError> {
     for id in &cfg.accept {
         if !known.contains(id) {
             return Err(DeviationError::UnknownId(id.clone()));
+        }
+        if id.starts_with("SEC-") || MUST_FIX.contains(&id.as_str()) {
+            return Err(DeviationError::MustBeFixed(id.clone()));
         }
         if !accepted_rows.contains(id) {
             return Err(DeviationError::NotInAgents(id.clone()));

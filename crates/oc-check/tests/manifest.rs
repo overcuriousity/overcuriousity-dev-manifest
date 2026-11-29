@@ -190,3 +190,58 @@ fn oc_check_embeds_every_manifest_page() {
     let files: std::collections::BTreeSet<String> = rule_pages().iter().flat_map(|(_, t)| rule_ids(t)).collect();
     assert_eq!(oc_check::manifest_ids(), files, "add the new page to PAGES in crates/oc-check/src/deviations.rs");
 }
+
+fn rule_line(id: &str) -> String {
+    rule_pages()
+        .into_iter()
+        .flat_map(|(_, t)| t.lines().map(str::to_owned).collect::<Vec<_>>())
+        .find(|l| l.contains(&format!(" {id}:")) || l.contains(&format!(" {id} [")))
+        .unwrap_or_else(|| panic!("{id} not found"))
+}
+
+#[test]
+fn rust_toolchain_rules_apply_to_every_rust_app() {
+    let stack = read("manifest/50-stack.md");
+    for line in
+        stack.lines().filter(|l| ["Cargo.lock", "unsafe_code", "cargo-deny", "thiserror"].iter().any(|k| l.contains(k)))
+    {
+        assert!(!line.contains("[web]"), "50-stack.md narrows a toolchain rule to web apps: {line}");
+    }
+}
+
+#[test]
+fn browser_only_interaction_rules_are_marked_web() {
+    for n in 5..=12 {
+        let line = rule_line(&format!("INT-{n:02}"));
+        assert!(line.contains("[web]"), "{line}");
+    }
+}
+
+#[test]
+fn service_lifecycle_rules_are_marked_web_and_bundles_are_for_every_app() {
+    for line in read("manifest/70-ops.md").lines().filter(|l| l.starts_with("- ")) {
+        if ["systemd", "check-config", "nginx", "/healthz"].iter().any(|k| line.contains(k)) {
+            assert!(line.contains("[web]"), "70-ops.md: service rule binds every app: {line}");
+        }
+    }
+    let bundle = rule_line("OPS-06");
+    assert!(!bundle.contains("[web]") && bundle.contains("SHA256SUMS"), "{bundle}");
+}
+
+#[test]
+fn the_shipped_id_list_matches_the_manifest() {
+    let shipped: std::collections::BTreeSet<String> =
+        read("crates/oc-check/src/manifest_ids.txt").lines().map(str::to_owned).collect();
+    let files: std::collections::BTreeSet<String> = rule_pages().iter().flat_map(|(_, t)| rule_ids(t)).collect();
+    assert_eq!(shipped, files, "regenerate crates/oc-check/src/manifest_ids.txt from manifest/");
+}
+
+#[test]
+fn oc_check_reads_no_file_outside_its_crate() {
+    for f in ["crates/oc-check/src/lib.rs", "crates/oc-check/src/deviations.rs", "crates/oc-check/src/main.rs"] {
+        assert!(
+            !read(f).contains("include_str!(\"../../"),
+            "{f} embeds a file from outside the crate; vendoring breaks"
+        );
+    }
+}

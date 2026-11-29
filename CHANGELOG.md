@@ -11,7 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Manifest: `51-python.md`, `52-shell.md` and `53-js.md` translate the Rust rules for apps in those languages. Existing apps keep their language; new apps are Rust.
 - Manifest: `95-deviations.md`. Each app lists the rules it departs from in a Deviations table in its `AGENTS.md`, as `accepted` or `planned`.
 - Manifest: written allowances for `'wasm-unsafe-eval'` in WebAssembly apps, external vector and analytical stores, scoped `unsafe` for FFI, native mobile clients, and apps whose purpose is observing a network.
-- `oc-check`: findings name their rule ID; `.jsx`, `.tsx` and `.ts` files are checked; an `oc-check.toml` accept list turns accepted findings into notes and fails when `AGENTS.md` does not back it.
+- `oc-check`: findings name their rule ID, so each line now reads `path:line: ID rule: message`; `.jsx`, `.tsx` and `.ts` files are checked (hex colours only inside string literals); test files (`*.test.*`, `*.spec.*`) and `dist/`, `build/`, `coverage/` are skipped; an `oc-check.toml` accept list turns accepted findings into notes and fails when `AGENTS.md` does not back it or names a security or legibility rule.
 - Templates: CI, release and Dependabot for Python (`templates/python/`) and shell (`templates/shell/`); the `AGENTS.md` template has a Deviations table.
 
 ### Changed

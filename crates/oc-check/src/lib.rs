@@ -18,14 +18,14 @@ pub struct Finding {
 
 /// The manifest rule each check enforces; a test keeps these in step with `manifest/`.
 pub const RULE_IDS: [(&str, &str); 9] = [
-    ("csp-unsafe", "SEC-03"),
+    ("csp-unsafe", "SEC-05"),
     ("literal-colour", "VIS-06"),
     ("inline-style", "SEC-03"),
-    ("inline-script", "SEC-03"),
-    ("inline-handler", "SEC-03"),
+    ("inline-script", "SEC-04"),
+    ("inline-handler", "SEC-04"),
     ("hx-on", "STK-07"),
     ("native-dialog", "INT-03"),
-    ("external-url", "SEC-18"),
+    ("external-url", "SEC-20"),
     ("small-text", "VIS-16"),
 ];
 
@@ -47,6 +47,7 @@ fn re(p: &str) -> Regex {
 }
 
 static HEX: LazyLock<Regex> = LazyLock::new(|| re(r"#[0-9a-fA-F]{3,8}\b"));
+static HEX_IN_STRING: LazyLock<Regex> = LazyLock::new(|| re(r"[\x22'`]#[0-9a-fA-F]{3,8}\b"));
 static COLOR_FN: LazyLock<Regex> = LazyLock::new(|| re(r"\b(rgba?|hsla?)\("));
 static STYLE_ATTR: LazyLock<Regex> = LazyLock::new(|| re(r#"\sstyle\s*="#));
 static SCRIPT_TAG: LazyLock<Regex> = LazyLock::new(|| re(r"<script\b[^>]*>"));
@@ -94,7 +95,8 @@ fn check(
         if !is_tokens
             && !is_vendor
             && !theme_meta
-            && let Some(m) = HEX.find(line).or_else(|| COLOR_FN.find(line))
+            && let Some(m) =
+                if kind == Kind::Jsx { &HEX_IN_STRING } else { &HEX }.find(line).or_else(|| COLOR_FN.find(line))
         {
             push(n, "literal-colour", format!("{} is a literal colour; use a token from 00-tokens.css.", m.as_str()));
         }
@@ -163,7 +165,8 @@ pub fn check_html_for(text: &str, origin: &str) -> Vec<Finding> {
     check(text, Kind::Html, false, false, true, Some(origin))
 }
 
-const SKIP_DIRS: [&str; 6] = ["target", ".git", ".superpowers", ".claude", "node_modules", ".sqlx"];
+const SKIP_DIRS: [&str; 9] =
+    ["target", ".git", ".superpowers", ".claude", "node_modules", ".sqlx", "dist", "build", "coverage"];
 
 pub fn check_tree(root: &Path) -> Vec<(std::path::PathBuf, Finding)> {
     let mut out = Vec::new();
@@ -172,7 +175,7 @@ pub fn check_tree(root: &Path) -> Vec<(std::path::PathBuf, Finding)> {
         .filter_entry(|e| !(e.file_type().is_dir() && e.file_name().to_str().is_some_and(|n| SKIP_DIRS.contains(&n))));
     for entry in walker.filter_map(Result::ok).filter(|e| e.file_type().is_file()) {
         let path = entry.path();
-        if path.to_str().is_some_and(|p| p.ends_with(".test.mjs")) {
+        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.contains(".test.") || n.contains(".spec.")) {
             continue;
         }
         let Ok(text) = std::fs::read_to_string(path) else {

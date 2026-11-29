@@ -14,7 +14,7 @@ fn repo(name: &str, toml: Option<&str>, agents: &str) -> PathBuf {
     dir
 }
 
-const TABLE: &str = "## Deviations\n\n| Rule | Deviation | Why | Status |\n|---|---|---|---|\n| VIS-06 | chart colours inline | vendored chart lib | accepted |\n| SEC-03 | inline theme script | removing it | planned |\n";
+const TABLE: &str = "## Deviations\n\n| Rule | Deviation | Why | Status |\n|---|---|---|---|\n| VIS-06 | chart colours inline | vendored chart lib | accepted |\n| STK-02 | React frontend | rewrite not planned | planned |\n";
 
 #[test]
 fn a_repo_without_oc_check_toml_accepts_nothing() {
@@ -37,10 +37,10 @@ fn an_accepted_id_missing_from_agents_md_is_an_error() {
 
 #[test]
 fn an_accepted_id_whose_row_is_only_planned_is_an_error() {
-    let err = load_accepted(&repo("planned", Some("accept = [\"SEC-03\"]"), TABLE))
+    let err = load_accepted(&repo("planned", Some("accept = [\"STK-02\"]"), TABLE))
         .err()
         .unwrap_or_else(|| panic!("expected an error"));
-    assert!(matches!(err, DeviationError::NotInAgents(ref id) if id == "SEC-03"), "{err}");
+    assert!(matches!(err, DeviationError::NotInAgents(ref id) if id == "STK-02"), "{err}");
 }
 
 #[test]
@@ -88,4 +88,15 @@ fn a_bad_accept_list_fails_the_run() {
     let dir = repo("cli-bad", Some("accept = [\"INT-03\"]"), TABLE);
     let (ok, out) = run(&dir);
     assert!(!ok && out.contains("INT-03"), "{out}");
+}
+
+#[test]
+fn security_and_legibility_rules_cannot_be_accepted() {
+    for id in ["SEC-03", "VIS-16"] {
+        let table = format!("| Rule | Deviation | Why | Status |\n|---|---|---|---|\n| {id} | x | y | accepted |\n");
+        let err = load_accepted(&repo(&format!("fix-{id}"), Some(&format!("accept = [\"{id}\"]")), &table))
+            .err()
+            .unwrap_or_else(|| panic!("expected an error"));
+        assert!(matches!(err, DeviationError::MustBeFixed(ref got) if got == id), "{err}");
+    }
 }

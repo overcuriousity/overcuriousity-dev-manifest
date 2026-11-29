@@ -9,6 +9,7 @@ permissions:
 
 env:
   APP: app # repo-specific
+  PLATFORM: manylinux2014_x86_64 # repo-specific; add a matrix for aarch64
 
 jobs:
   verify:
@@ -38,13 +39,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: |
-          out="dist/out"; dir="dist/$APP-$VERSION-offline"
+          py=$(cat .python-version)
+          out="dist/out"; dir="dist/$APP-$VERSION-py$py-$PLATFORM-offline"
           mkdir -p "$out" "$dir/wheelhouse"
           uv build --wheel --out-dir "$dir/wheelhouse"
           uv export --locked --no-dev --no-emit-project --no-hashes --format requirements-txt > "$dir/requirements.txt"
-          uv run --no-project --with pip pip download --only-binary :all: -r "$dir/requirements.txt" -d "$dir/wheelhouse"
+          uv run --no-project --with pip pip download --only-binary :all: --implementation cp \
+            --python-version "$py" --platform "$PLATFORM" -r "$dir/requirements.txt" -d "$dir/wheelhouse"
           cp install.sh AIRGAP.md LICENSE* THIRD-PARTY-LICENSES config.example.toml "$dir/"
-          tar -C dist -czf "$out/$APP-$VERSION-offline.tar.gz" "$APP-$VERSION-offline"
+          tar -C dist -czf "$out/${dir#dist/}.tar.gz" "${dir#dist/}"
           cp install.sh "$out/"
           (cd "$out" && sha256sum -- * > SHA256SUMS)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

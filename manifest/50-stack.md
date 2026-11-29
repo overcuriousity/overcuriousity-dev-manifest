@@ -31,11 +31,11 @@ Applies to: web, tui, cli.
 - NEVER STK-07 [web]: `hx-on` or htmx event filters (both need eval).
 - MUST STK-08 [web]: wrap table elements in out-of-band swaps in `<template>`. *Why: a bare `<td>` outside a table is dropped by the HTML parser.*
 - MUST STK-09 [web]: SSE events always carry a data line. *Why: browsers drop events without data.*
-- MUST STK-10 [web]: pin current stable versions in `Cargo.lock`; this page names minimum majors only.
-- MUST STK-11 [web]: `unsafe_code = "forbid"`, clippy `-D warnings`, `unwrap_used` and `expect_used` denied outside tests.
-- MAY STK-12 [web]: `unsafe_code = "deny"` with a module-scoped `#[allow(unsafe_code)]` for FFI to a native library, each with a why-comment.
-- MUST STK-13 [web]: `cargo-deny` checks advisories, licences, bans and sources; ignored advisories are argued in `deny.toml`.
-- MUST STK-14 [web]: one `thiserror` error type per crate and `tracing` for logs.
+- MUST STK-10: pin current stable versions in `Cargo.lock`; this page names minimum majors only.
+- MUST STK-11: `unsafe_code = "forbid"`, clippy `-D warnings`, `unwrap_used` and `expect_used` denied outside tests.
+- MAY STK-12: `unsafe_code = "deny"` with a module-scoped `#[allow(unsafe_code)]` for FFI to a native library, each with a why-comment.
+- MUST STK-13: `cargo-deny` checks advisories, licences, bans and sources; ignored advisories are argued in `deny.toml`.
+- MUST STK-14: one `thiserror` error type per crate and `tracing` for logs.
 
 ## Using `oc-kit`
 

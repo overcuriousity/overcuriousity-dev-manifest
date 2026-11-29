@@ -85,3 +85,30 @@ fn every_finding_carries_the_manifest_id_of_its_rule() {
         assert!(id.contains('-'), "{rule} maps to {id}");
     }
 }
+
+#[test]
+fn each_security_check_has_its_own_rule_id() {
+    let id = |r: &str| oc_check::RULE_IDS.iter().find(|(n, _)| *n == r).map(|(_, i)| *i).unwrap_or_default();
+    let ids = [id("inline-style"), id("inline-script"), id("csp-unsafe")];
+    assert!(ids[0] != ids[1] && ids[1] != ids[2] && ids[0] != ids[2], "{ids:?}");
+    assert_eq!(id("inline-script"), id("inline-handler"));
+}
+
+#[test]
+fn ts_hex_in_comments_and_private_names_is_not_a_colour() {
+    assert!(rules("a/x.ts", "// fixes #123").is_empty());
+    assert!(rules("a/x.ts", "class A { #add() { return 1; } }").is_empty());
+    assert_eq!(rules("a/x.ts", "const c = `#ff0000`;"), vec!["literal-colour"]);
+}
+
+#[test]
+fn tests_and_build_output_are_not_scanned() {
+    let dir = std::env::temp_dir().join(format!("oc-check-skip-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    for p in ["b.test.tsx", "c.spec.ts", "dist/x.js", "build/y.js", "coverage/z.js"] {
+        let f = dir.join(p);
+        std::fs::create_dir_all(f.parent().unwrap_or(&dir)).unwrap_or_else(|e| panic!("{e}"));
+        std::fs::write(&f, "const c = \"#ff0000\";\n").unwrap_or_else(|e| panic!("{e}"));
+    }
+    assert!(oc_check::check_tree(&dir).is_empty());
+}
