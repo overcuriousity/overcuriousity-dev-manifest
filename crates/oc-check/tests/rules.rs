@@ -112,3 +112,38 @@ fn tests_and_build_output_are_not_scanned() {
     }
     assert!(oc_check::check_tree(&dir).is_empty());
 }
+
+#[test]
+fn html_flags_urls_only_where_the_browser_loads_or_follows_them() {
+    let loads = [
+        "<script src=\"https://cdn.example/x.js\"></script>",
+        "<link rel=\"stylesheet\" href=\"https://cdn.example/x.css\">",
+        "<a href='https://evil.example/'>x</a>",
+        "<form action=https://evil.example/post>",
+        "<button formaction=\"https://evil.example/\">x</button>",
+        "<img srcset=\"/a.png 1x, https://cdn.example/b.png 2x\">",
+        "<video poster=\"https://cdn.example/p.jpg\"></video>",
+        "<object data=\"https://cdn.example/x.svg\"></object>",
+        "<img data-src=\"https://cdn.example/x.png\">",
+        "<button hx-get=\"https://evil.example/x\">x</button>",
+        "<meta http-equiv=\"refresh\" content=\"0; url=https://evil.example/\">",
+        "<style>@import url(https://cdn.example/x.css);</style>",
+        "<style>@import \"https://cdn.example/x.css\";</style>",
+    ];
+    for html in loads {
+        assert_eq!(check_html(html).iter().map(|f| f.rule).collect::<Vec<_>>(), vec!["external-url"], "{html}");
+        assert_eq!(rules("a/x.html", html), vec!["external-url"], "{html}");
+    }
+    let shown = [
+        "<input name=\"server\" value=\"https://cloud.example\">",
+        "<td>https://cloud.example/remote.php/dav</td>",
+        "<code>curl https://cloud.example</code>",
+        "<input placeholder=\"https://cloud.example\">",
+        "<span title=\"https://cloud.example\">x</span>",
+        "<meta property=\"og:url\" content=\"https://cloud.example/\">",
+    ];
+    for html in shown {
+        assert!(check_html(html).is_empty(), "{html}");
+        assert!(rules("a/x.html", html).is_empty(), "{html}");
+    }
+}

@@ -55,6 +55,17 @@ static HX_ON: LazyLock<Regex> = LazyLock::new(|| re(r"\bhx-on"));
 static INLINE_HANDLER: LazyLock<Regex> = LazyLock::new(|| re(r"<[^>]*\son[a-z]+\s*="));
 static NATIVE_DIALOG: LazyLock<Regex> = LazyLock::new(|| re(r"\b(confirm|alert|prompt)\s*\("));
 static URL: LazyLock<Regex> = LazyLock::new(|| re(r"https?://[^\s\x22')]+"));
+/// In HTML, the places a browser fetches or follows a URL: loading attributes (and htmx's verbs),
+/// a refresh meta's `content`, and CSS `url(...)` and `@import`. A URL anywhere else is only shown.
+static LOAD_ATTR: LazyLock<Regex> = LazyLock::new(|| {
+    re(concat!(
+        r#"(?i)(?:^|[\s<])(?:data-)?(?:src|srcset|href|xlink:href|action|formaction|poster|data|background|ping|manifest"#,
+        r#"|hx-(?:get|post|put|patch|delete))\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)"#,
+    ))
+});
+static REFRESH: LazyLock<Regex> = LazyLock::new(|| re(r#"(?i)http-equiv\s*=\s*["']?refresh"#));
+static CONTENT_ATTR: LazyLock<Regex> = LazyLock::new(|| re(r#"(?i)\scontent\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)"#));
+static CSS_LOAD: LazyLock<Regex> = LazyLock::new(|| re(r#"(?i)url\([^)]*\)?|@import\s+[^;]+"#));
 static CSP_UNSAFE: LazyLock<Regex> = LazyLock::new(|| re(concat!("'unsafe", r"-(inline|eval|hashes)'")));
 static FONT_SIZE: LazyLock<Regex> = LazyLock::new(|| re(r"font-size:\s*([0-9.]+)(px|rem)\b"));
 
@@ -125,8 +136,23 @@ fn check(
         }
         if !is_vendor {
             let own = |u: &str| origin.is_some_and(|o| u == o || u.starts_with(&format!("{o}/")));
-            for m in URL.find_iter(line).filter(|m| !m.as_str().starts_with(SVG_NS) && !own(m.as_str())) {
-                push(n, "external-url", format!("{} points outside the app; vendor the file instead.", m.as_str()));
+            let urls: Vec<_> = if kind == Kind::Html {
+                let mut spans: Vec<_> = LOAD_ATTR.find_iter(line).chain(CSS_LOAD.find_iter(line)).collect();
+                if REFRESH.is_match(line) {
+                    spans.extend(CONTENT_ATTR.find_iter(line));
+                }
+                let mut found: Vec<_> = spans
+                    .iter()
+                    .flat_map(|s| URL.find_iter(s.as_str()).map(move |m| (s.start() + m.start(), m.as_str())))
+                    .collect();
+                found.sort_unstable();
+                found.dedup();
+                found.into_iter().map(|(_, u)| u).collect()
+            } else {
+                URL.find_iter(line).map(|m| m.as_str()).collect()
+            };
+            for u in urls.into_iter().filter(|u| !u.starts_with(SVG_NS) && !own(u)) {
+                push(n, "external-url", format!("{u} points outside the app; vendor the file instead."));
             }
         }
         if kind == Kind::Css {

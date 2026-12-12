@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- `oc-check`: in HTML, `external-url` flags a URL only where the browser loads or follows it: `src`, `srcset`, `href`, `action`, `formaction`, `poster`, `data`, `data-src`, htmx verbs, a refresh meta, and CSS `url(...)` and `@import`. A URL that a page only shows, such as a server address the user entered, is no longer a finding. CSS and JS files still flag every URL.
+
 ### Security
 - Dependencies updated (clap, rand, rust-embed, rmcp, regex, toml 1.x, walkdir, uuid, ipnet, sha2, webauthn-rs 0.6.3 and the rest of the lockfile); this removes a yanked `pin-project-lite` that failed `cargo deny`.
 - CI and templates: cargo-deny-action 2.1.5 (cargo-deny 0.22.2), install-action 2.90.12.
