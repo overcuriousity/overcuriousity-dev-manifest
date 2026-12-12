@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  OC_KIT_TAG: v2026.11.3 # repo-specific
+  OC_KIT_TAG: v2026.12.1 # repo-specific
 
 jobs:
   lint:

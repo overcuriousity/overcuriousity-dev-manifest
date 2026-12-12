@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-12
+
 ### Changed
 - `oc-check`: in HTML, `external-url` flags a URL only where the browser loads or follows it: `src`, `srcset`, `href`, `action`, `formaction`, `poster`, `data`, `data-src`, htmx verbs, a refresh meta, and CSS `url(...)` and `@import`. A URL that a page only shows, such as a server address the user entered, is no longer a finding. CSS and JS files still flag every URL.
 

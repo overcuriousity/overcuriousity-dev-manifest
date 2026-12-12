@@ -941,7 +941,7 @@ dependencies = [
 
 [[package]]
 name = "demo"
-version = "2026.11.3"
+version = "2026.12.1"
 dependencies = [
  "askama",
  "axum",
@@ -2291,7 +2291,7 @@ dependencies = [
 
 [[package]]
 name = "oc-check"
-version = "2026.11.3"
+version = "2026.12.1"
 dependencies = [
  "regex",
  "serde",
@@ -2301,7 +2301,7 @@ dependencies = [
 
 [[package]]
 name = "oc-kit"
-version = "2026.11.3"
+version = "2026.12.1"
 dependencies = [
  "argon2 0.5.3",
  "askama",
