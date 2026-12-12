@@ -9,7 +9,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Security
 - Dependencies updated (clap, rand, rust-embed, rmcp, regex, toml 1.x, walkdir, uuid, ipnet, sha2, webauthn-rs 0.6.3 and the rest of the lockfile); this removes a yanked `pin-project-lite` that failed `cargo deny`.
-- CI and templates: cargo-deny-action 2.1.5 (cargo-deny 0.22.2), install-action 2.90.12.
+- jsonwebtoken 12, which verifies Ed25519 with ed25519-dalek 3 / curve25519-dalek 5; walkdir 3 in `oc-check`.
+- CI and templates: cargo-deny-action 2.1.5 (cargo-deny 0.22.2), install-action 2.90.17.
+- `deny.toml` (repo and template): the ignores for RUSTSEC-2026-0387 (crypto-bigint 0.5) and RUSTSEC-2026-0620 (curve25519-dalek 4.x) are gone with jsonwebtoken 12.
 - `deny.toml` (repo and template): the ignores for RUSTSEC-2026-0374 (basic-toml) and RUSTSEC-2026-0543 (chrono) are gone; neither crate is in the tree any more.
 
 ## [2026.11.3] - 2026-11-29

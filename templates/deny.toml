@@ -7,7 +7,6 @@ yanked = "deny"
 # Every ignore needs a written reachability argument next to it.
 ignore = [
   { id = "RUSTSEC-2023-0071", reason = "rsa Marvin attack needs private-key decryption; webauthn-rs and JWT validation only verify signatures with public keys." },
-  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 is pulled in by p256/p384 for JWT signature verification, which only handles public keys and public data." },
 ]
 
 [licenses]
