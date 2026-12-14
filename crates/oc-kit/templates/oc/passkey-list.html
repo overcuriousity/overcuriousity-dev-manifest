@@ -4,12 +4,15 @@
 {%- else %}
 <ul class="oc-list" role="list">
 {%- for p in passkeys %}
-<li><div class="oc-list__main"><span class="oc-list__title">{{ p.name }}</span><span class="oc-list__meta">{% if let Some(u) = p.last_used %}last used {{ u }}{% else %}never used{% endif %}</span></div>
+<li><div class="oc-list__main"><span class="oc-list__title">{{ p.name }}</span><span class="oc-list__meta">{% if let Some(u) = p.last_used %}last used {{ u }}{% else %}never used{% endif %}</span>
+{%- if p.legacy %}<span class="oc-list__meta oc-status--warning">{{ Icon::Warning }} Registered before 2026.12.2: may not sign in. Remove it and add it again.</span>{% endif %}</div>
 <button type="button" class="oc-btn oc-btn--danger" hx-post="/auth/passkeys/{{ p.id }}/delete" hx-target="closest li" hx-swap="outerHTML">Remove</button></li>
 {%- endfor %}
 </ul>
 {%- endif %}
 {%- if enabled %}
 <div class="oc-row"><button type="button" class="oc-btn" data-oc-passkey="register">{{ Icon::Passkey }}<span>Add passkey</span></button></div>
+<p class="oc-muted">The passkey is stored on the key or in your password manager. A security key such as a YubiKey asks for its PIN, or to set one.</p>
+<div class="oc-notice oc-notice--danger" role="status" id="oc-passkey-error" hidden>{{ Icon::Danger }}<span class="oc-notice__text"></span></div>
 {%- endif %}
 </div>

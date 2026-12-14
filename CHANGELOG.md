@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-14
+
+### Fixed
+- `oc-kit`: a passkey on a security key (e.g. a YubiKey) could not sign in. Registration asked for `residentKey: "discouraged"`, so such a key made a credential it offers only when told its id, which usernameless sign-in never does. Registration now requires a discoverable credential (`residentKey: "required"`); a key that cannot store one fails when it is added, with a message saying so. A YubiKey asks for its FIDO2 PIN, or to set one.
+
+### Added
+- `oc-kit`: kit migration `0003` adds `oc_passkeys.discoverable`, 1 for passkeys added from this release on. Older passkeys (NULL) carry a note in the passkey list: "Registered before 2026.12.2: may not sign in. Remove it and add it again." `PasskeyItem` has a new `legacy` field.
+
 ## [2026.12.1] - 2026-12-12
 
 ### Changed

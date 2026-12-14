@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO oc_passkeys (user_id, name, credential, created_at, discoverable) VALUES (?, ?, ?, ?, 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "4a3ecbc70e896c1d43f36f58c3a4989aef5f615fa07cfd7c967f31b9b609f453"
+}

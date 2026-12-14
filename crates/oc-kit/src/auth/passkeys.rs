@@ -10,6 +10,7 @@ use time::OffsetDateTime;
 use tower_sessions::Session;
 use uuid::Uuid;
 use webauthn_rs::prelude::*;
+use webauthn_rs_proto::ResidentKeyRequirement;
 
 use super::{AuthState, safe_next};
 use crate::error::OcError;
@@ -67,13 +68,16 @@ async fn stored(pool: &SqlitePool, user_id: i64) -> Result<Vec<(i64, Passkey)>, 
 
 pub async fn list_items(pool: &SqlitePool, user_id: i64) -> Result<Vec<PasskeyItem>, OcError> {
     let rows = sqlx::query!(
-        r#"SELECT id AS "id!", name, last_used_at AS "last_used_at: OffsetDateTime" FROM oc_passkeys
-           WHERE user_id = ? AND removed_at IS NULL ORDER BY created_at"#,
+        r#"SELECT id AS "id!", name, last_used_at AS "last_used_at: OffsetDateTime", discoverable IS NULL AS "legacy!: bool"
+           FROM oc_passkeys WHERE user_id = ? AND removed_at IS NULL ORDER BY created_at"#,
         user_id
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows.into_iter().map(|r| PasskeyItem { id: r.id, name: r.name, last_used: r.last_used_at.map(date) }).collect())
+    Ok(rows
+        .into_iter()
+        .map(|r| PasskeyItem { id: r.id, name: r.name, last_used: r.last_used_at.map(date), legacy: r.legacy })
+        .collect())
 }
 
 async fn list_fragment(st: &AuthState, user_id: i64) -> Result<Html, OcError> {
@@ -92,11 +96,23 @@ async fn register_start(
 ) -> Result<Response, OcError> {
     let w = webauthn(&st)?;
     let exclude = stored(&st.pool, u.id).await?.into_iter().map(|(_, p)| p.cred_id().clone()).collect();
-    let (challenge, state) = w
+    let (mut challenge, state) = w
         .start_passkey_registration(user_handle(u.id), &u.username, &u.display_name, Some(exclude))
         .map_err(OcError::internal)?;
+    require_discoverable(&mut challenge);
     session.insert(REG_KEY, state).await.map_err(OcError::internal)?;
     Ok(Json(challenge).into_response())
+}
+
+/// Sign-in is usernameless, so it can only use a credential the authenticator keeps (a
+/// discoverable one). webauthn-rs asks for `residentKey: "discouraged"`, and a security key then
+/// makes one it can only use when told its id. Require it instead: a key that cannot store one
+/// fails at registration, not at every sign-in. The registration state does not depend on this.
+fn require_discoverable(challenge: &mut CreationChallengeResponse) {
+    if let Some(sel) = challenge.public_key.authenticator_selection.as_mut() {
+        sel.resident_key = Some(ResidentKeyRequirement::Required);
+        sel.require_resident_key = true;
+    }
 }
 
 #[derive(Deserialize)]
@@ -120,7 +136,7 @@ async fn register_finish(
     let name = if q.name.trim().is_empty() { "Passkey".to_owned() } else { q.name.trim().chars().take(80).collect() };
     let now = OffsetDateTime::now_utc();
     sqlx::query!(
-        "INSERT INTO oc_passkeys (user_id, name, credential, created_at) VALUES (?, ?, ?, ?)",
+        "INSERT INTO oc_passkeys (user_id, name, credential, created_at, discoverable) VALUES (?, ?, ?, ?, 1)",
         u.id,
         name,
         json,

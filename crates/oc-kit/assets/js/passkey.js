@@ -18,10 +18,42 @@ function notify(text) {
   if (live) live.textContent = text;
 }
 
+const CANNOT_STORE = "This key cannot store a passkey. Use a key or password manager that supports passkeys.";
+
+// The message for a passkey the browser did not create. Registration requires a discoverable
+// credential: an authenticator that cannot keep one fails with ConstraintError (or
+// NotSupportedError), and a browser that offers no usable authenticator ends in
+// NotAllowedError, as a cancel does.
+export function registrationMessage(error) {
+  switch (error?.name) {
+    case "ConstraintError":
+    case "NotSupportedError":
+      return CANNOT_STORE;
+    case "NotAllowedError":
+      return "No passkey was added. If your key cannot store a passkey, use a key or password manager that supports passkeys.";
+    default:
+      return "The passkey could not be added. Try again.";
+  }
+}
+
+function showRegistrationError(text) {
+  const box = document.getElementById("oc-passkey-error");
+  if (!box) return notify(text);
+  box.querySelector(".oc-notice__text").textContent = text;
+  box.hidden = false;
+}
+
 async function register(button) {
+  document.getElementById("oc-passkey-error")?.setAttribute("hidden", "");
   const start = await (await postJSON("/auth/passkeys/register/start")).json();
   const options = PublicKeyCredential.parseCreationOptionsFromJSON(start.publicKey);
-  const cred = await navigator.credentials.create({ publicKey: options });
+  let cred;
+  try {
+    cred = await navigator.credentials.create({ publicKey: options });
+  } catch (e) {
+    showRegistrationError(registrationMessage(e));
+    return;
+  }
   const label = button.dataset.name || "Passkey";
   const res = await postJSON(`/auth/passkeys/register/finish?name=${encodeURIComponent(label)}`, cred.toJSON());
   const list = document.getElementById("oc-passkey-list");
@@ -65,5 +97,7 @@ function init(root = document) {
   }
 }
 
-init();
-document.addEventListener("htmx:afterSwap", (e) => init(e.target));
+if (typeof document !== "undefined") {
+  init();
+  document.addEventListener("htmx:afterSwap", (e) => init(e.target));
+}
