@@ -1,6 +1,7 @@
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
 pub mod fake_idp;
+pub mod soft_key;
 
 use std::net::SocketAddr;
 

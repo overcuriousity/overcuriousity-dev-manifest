@@ -412,6 +412,8 @@ pub struct PasskeyItem {
     pub id: i64,
     pub name: String,
     pub last_used: Option<String>,
+    /// Registered before 2026.12.2, possibly not discoverable: it may not sign in.
+    pub legacy: bool,
 }
 
 #[derive(Debug, Clone, Template)]

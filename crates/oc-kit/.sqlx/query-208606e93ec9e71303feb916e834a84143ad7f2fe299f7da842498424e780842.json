@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", name, last_used_at AS \"last_used_at: OffsetDateTime\", discoverable IS NULL AS \"legacy!: bool\"\n           FROM oc_passkeys WHERE user_id = ? AND removed_at IS NULL ORDER BY created_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "oc_passkeys",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oc_passkeys",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "last_used_at: OffsetDateTime",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oc_passkeys",
+            "name": "last_used_at"
+          }
+        }
+      },
+      {
+        "name": "legacy!: bool",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "208606e93ec9e71303feb916e834a84143ad7f2fe299f7da842498424e780842"
+}
