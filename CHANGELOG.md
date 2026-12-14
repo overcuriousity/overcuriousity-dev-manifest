@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+- CI and templates: install-action 2.90.18.
+
 ## [2026.12.2] - 2026-12-14
 
 ### Fixed
